@@ -54,7 +54,6 @@ jobs:
             echo "Gradle wrapper not found — downloading Gradle $GRADLE_VERSION"
             curl -fsSL "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" -o "$RUNNER_TEMP/gradle.zip"
             unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
-            mv "$RUNNER_TEMP/gradle-$GRADLE_VERSION" "$GRADLE_DIR"
             echo "$GRADLE_DIR/bin" >> "$GITHUB_PATH"
           else
             echo "Gradle wrapper found, will use ./gradlew"
