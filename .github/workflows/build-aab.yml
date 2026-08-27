@@ -49,10 +49,13 @@ jobs:
       - name: Install Gradle (if no Gradle wrapper present)
         run: |
           if [ ! -f ./gradlew ]; then
-            echo "Gradle wrapper not found — installing Gradle via SDKMAN"
-            curl -s "https://get.sdkman.io" | bash
-            source "$HOME/.sdkman/bin/sdkman-init.sh"
-            sdk install gradle 9.7.1
+            GRADLE_VERSION=9.7.1
+            GRADLE_DIR="$RUNNER_TEMP/gradle-$GRADLE_VERSION"
+            echo "Gradle wrapper not found — downloading Gradle $GRADLE_VERSION"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" -o "$RUNNER_TEMP/gradle.zip"
+            unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+            mv "$RUNNER_TEMP/gradle-$GRADLE_VERSION" "$GRADLE_DIR"
+            echo "$GRADLE_DIR/bin" >> "$GITHUB_PATH"
           else
             echo "Gradle wrapper found, will use ./gradlew"
           fi
