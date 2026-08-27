@@ -325,7 +325,7 @@ fun CommandHubScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(104.dp)
-                                        .testTag("aegis_domain_card_${title.lowercase().replace(" ", "_")}"),
+                                        .testTag("aegis_domain_card_${card.title.lowercase().replace(" ", "_")}"),
                                     shape = RoundedCornerShape(24.dp),
                                     color = if (isTalkCard) SleekPrimary else SleekCardBg,
                                     border = if (isTalkCard) null else androidx.compose.foundation.BorderStroke(1.dp, SleekBorder)
