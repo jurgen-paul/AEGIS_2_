@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AegisSessionMemory
+import com.example.data.TaskDomain
 import com.example.ui.theme.SleekBackground
 import com.example.ui.theme.SleekBorder
 import com.example.ui.theme.SleekOnPrimaryContainer
@@ -77,7 +78,7 @@ fun AegisTopAppBar(
                         letterSpacing = (-0.5).sp
                     )
                     Text(
-                        text = "SYSTEM ACTIVE • ${sessionMemory.securityMode.uppercase()} MODE",
+                        text = "COMMAND CENTER • ${TaskDomain.fromId(sessionMemory.activeDomain).displayName.uppercase()}",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = SleekTextSecondary,

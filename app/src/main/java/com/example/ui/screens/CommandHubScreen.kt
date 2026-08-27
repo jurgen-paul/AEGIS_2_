@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -73,6 +74,7 @@ import com.example.data.AegisSessionLog
 import com.example.ui.components.HealthDisclaimerBanner
 import com.example.ui.components.isHealthQueryIntent
 import com.example.data.AegisSessionMemory
+import com.example.data.AegisTask
 import com.example.data.TaskDomain
 import com.example.ui.theme.SleekBackground
 import com.example.ui.theme.SleekBorder
@@ -87,11 +89,19 @@ import com.example.ui.theme.SleekTextSecondary
 import com.example.ui.theme.SleekThreatRed
 import com.example.ui.theme.SleekWarningOrange
 
+private data class AegisDomainCard(
+    val icon: ImageVector,
+    val title: String,
+    val description: String,
+    val prompt: String
+)
+
 @Composable
 fun CommandHubScreen(
     sessionMemory: AegisSessionMemory,
     sessionLogs: List<AegisSessionLog>,
     isGenerating: Boolean,
+    tasks: List<AegisTask> = emptyList(),
     onSendPrompt: (String) -> Unit,
     onExportLogs: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -136,14 +146,19 @@ fun CommandHubScreen(
 
     val domainCards = remember {
         listOf(
-            Triple("🧮", "Math & Logic", "Exact computation") to "Analyze logic: What is 342 minus 113?",
-            Triple("🎨", "Art & Concept", "SVG Generation") to "Can you generate a mountain landscape concept?",
-            Triple("💼", "Sales Support", "Objection handling") to "How to handle pricing objections transparently?",
-            Triple("❤️", "Care Domain", "General wellness") to "What are best hydration targets for high focus?",
-            Triple("📅", "Organizer", "Schedule sync") to "Help me prioritize my top 3 security tasks.",
-            Triple("💬", "Talk to AEGIS", "Unified router") to "Introduce yourself and explain Aegis Security."
+            AegisDomainCard(Icons.Default.Calculate, "Math & Logic", "Exact computation", "Analyze logic: What is 342 minus 113?"),
+            AegisDomainCard(Icons.Default.Brush, "Art & Concept", "SVG generation", "Can you generate a mountain landscape concept?"),
+            AegisDomainCard(Icons.Default.Sell, "Sales Support", "Objection handling", "How to handle pricing objections transparently?"),
+            AegisDomainCard(Icons.Default.HealthAndSafety, "Care Domain", "General wellness", "What are best hydration targets for high focus?"),
+            AegisDomainCard(Icons.Default.EventNote, "Organizer", "Schedule sync", "Help me prioritize my top 3 security tasks."),
+            AegisDomainCard(Icons.Default.AutoAwesome, "Talk to AEGIS", "Unified router", "Introduce yourself and explain Aegis Security.")
         )
     }
+
+    val openTaskCount = tasks.count { it.status != "completed" }
+    val urgentTaskCount = tasks.count { it.isUrgent && it.status != "completed" }
+    val routedMessageCount = sessionLogs.size
+    val canSendPrompt = inputText.isNotBlank() && !isGenerating
 
     Column(
         modifier = modifier
@@ -158,6 +173,61 @@ fun CommandHubScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Good to have you back",
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SleekTextPrimary,
+                        letterSpacing = (-0.6).sp
+                    )
+                    Text(
+                        text = "Your decision workspace is ready. What should we move forward today?",
+                        fontSize = 14.sp,
+                        color = SleekTextSecondary,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    listOf(
+                        "OPEN TASKS" to openTaskCount.toString(),
+                        "URGENT" to urgentTaskCount.toString(),
+                        "ROUTED" to routedMessageCount.toString()
+                    ).forEach { (label, value) ->
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            color = SleekCardBg,
+                            shape = RoundedCornerShape(18.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, SleekBorder)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = value,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SleekTextPrimary
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = label,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SleekTextSecondary,
+                                    letterSpacing = 0.7.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Sleek Security Core Card
             item {
                 Card(
@@ -247,12 +317,11 @@ fun CommandHubScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            rowItems.forEach { (meta, promptText) ->
-                                val (emoji, title, desc) = meta
-                                val isTalkCard = title == "Talk to AEGIS"
+                            rowItems.forEach { card ->
+                                val isTalkCard = card.title == "Talk to AEGIS"
 
                                 Surface(
-                                    onClick = { onSendPrompt(promptText) },
+                                    onClick = { onSendPrompt(card.prompt) },
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(104.dp)
@@ -267,16 +336,21 @@ fun CommandHubScreen(
                                             .padding(14.dp),
                                         verticalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(text = emoji, fontSize = 22.sp)
+                                        Icon(
+                                            imageVector = card.icon,
+                                            contentDescription = card.title,
+                                            tint = if (isTalkCard) Color.White else SleekPrimary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
                                         Column {
                                             Text(
-                                                text = title,
+                                                text = card.title,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (isTalkCard) Color.White else SleekTextPrimary
                                             )
                                             Text(
-                                                text = desc,
+                                                text = card.description,
                                                 fontSize = 10.sp,
                                                 color = if (isTalkCard) Color.White.copy(alpha = 0.7f) else SleekTextSecondary
                                             )
@@ -513,12 +587,12 @@ fun CommandHubScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .clickable {
-                            if (inputText.isNotBlank()) {
-                                onSendPrompt(inputText)
-                                inputText = ""
-                            }
+                        .background(
+                            if (canSendPrompt) SleekPrimary.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.10f)
+                        )
+                        .clickable(enabled = canSendPrompt) {
+                            onSendPrompt(inputText.trim())
+                            inputText = ""
                         }
                         .testTag("aegis_send_button"),
                     contentAlignment = Alignment.Center
@@ -526,7 +600,7 @@ fun CommandHubScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send Prompt",
-                        tint = Color.White,
+                        tint = if (canSendPrompt) Color.White else Color.White.copy(alpha = 0.45f),
                         modifier = Modifier.size(18.dp)
                     )
                 }

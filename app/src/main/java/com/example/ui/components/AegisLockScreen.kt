@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.content.Context
+import java.security.MessageDigest
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -41,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,6 +72,18 @@ import com.example.ui.theme.SleekTextSecondary
 import com.example.ui.theme.SleekThreatRed
 import kotlinx.coroutines.delay
 
+private const val PIN_PREFS = "aegis_vault_security"
+private const val PIN_HASH_KEY = "master_pin_sha256"
+private const val MAX_PIN_LENGTH = 8
+private const val MIN_PIN_LENGTH = 6
+private const val MAX_PIN_ATTEMPTS = 3
+private const val LOCKOUT_DURATION_MS = 30_000L
+
+private fun sha256(value: String): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    return digest.digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+}
+
 @Composable
 fun AegisLockScreen(
     onUnlocked: () -> Unit,
@@ -79,7 +93,22 @@ fun AegisLockScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showPinInput by remember { mutableStateOf(false) }
     var pinCode by remember { mutableStateOf("") }
+    var confirmPinCode by remember { mutableStateOf("") }
+    var failedAttempts by remember { mutableStateOf(0) }
+    var lockedUntil by remember { mutableLongStateOf(0L) }
+    var hasConfiguredPin by remember {
+        mutableStateOf(context.getSharedPreferences(PIN_PREFS, Context.MODE_PRIVATE).contains(PIN_HASH_KEY))
+    }
     val biometricStatus = remember { BiometricAuthManager.getBiometricStatusDescription(context) }
+
+    LaunchedEffect(lockedUntil) {
+        val remaining = lockedUntil - System.currentTimeMillis()
+        if (remaining > 0) {
+            delay(remaining)
+            lockedUntil = 0L
+            errorMessage = null
+        }
+    }
 
     // Pulsing 4D Glass Scanner Animation
     val infiniteTransition = rememberInfiniteTransition(label = "glass_pulse_4d")
@@ -109,8 +138,9 @@ fun AegisLockScreen(
                 }
             )
         } else {
-            // Fallback for non-FragmentActivity environments
-            onUnlocked()
+            // Never bypass the vault if the biometric host is unavailable.
+            errorMessage = "Biometric authentication is unavailable here. Use your secure PIN."
+            showPinInput = true
         }
     }
 
@@ -308,10 +338,13 @@ fun AegisLockScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Secondary PIN Fallback
+                    // Local PIN fallback. The first use creates a device-local PIN; later uses verify it.
                     if (!showPinInput) {
                         Surface(
-                            onClick = { showPinInput = true },
+                            onClick = {
+                                errorMessage = null
+                                showPinInput = true
+                            },
                             shape = RoundedCornerShape(12.dp),
                             color = Color.White.copy(alpha = 0.06f),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
@@ -329,7 +362,7 @@ fun AegisLockScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Use 4D Master Security PIN",
+                                    text = if (hasConfiguredPin) "Unlock with secure PIN" else "Create a secure PIN",
                                     fontSize = 12.sp,
                                     color = Color.White.copy(alpha = 0.9f),
                                     fontWeight = FontWeight.SemiBold
@@ -337,42 +370,140 @@ fun AegisLockScreen(
                             }
                         }
                     } else {
+                        val now = System.currentTimeMillis()
+                        val isLockedOut = now < lockedUntil
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.fillMaxWidth()
                         ) {
+                            Text(
+                                text = if (hasConfiguredPin) "Enter your device PIN" else "Create a 6–8 digit device PIN",
+                                fontSize = 12.sp,
+                                color = Color.White.copy(alpha = 0.75f),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                             OutlinedTextField(
                                 value = pinCode,
-                                onValueChange = {
-                                    pinCode = it
-                                    if (it == "1234" || it == "0000" || it.length >= 4) {
+                                onValueChange = { value ->
+                                    if (value.all(Char::isDigit) && value.length <= MAX_PIN_LENGTH) {
+                                        pinCode = value
                                         errorMessage = null
-                                        onUnlocked()
                                     }
                                 },
-                                placeholder = { Text("Enter 4-digit PIN (e.g. 1234)", fontSize = 12.sp, color = Color.White.copy(alpha = 0.5f)) },
+                                placeholder = { Text("PIN", fontSize = 12.sp, color = Color.White.copy(alpha = 0.5f)) },
                                 singleLine = true,
+                                enabled = !isLockedOut,
                                 visualTransformation = PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("pin_code_input"),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = Color(0xFF00E5FF),
                                     unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+                                    disabledBorderColor = Color.White.copy(alpha = 0.15f),
                                     focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
+                                    unfocusedTextColor = Color.White,
+                                    disabledTextColor = Color.White.copy(alpha = 0.5f)
                                 ),
                                 shape = RoundedCornerShape(14.dp)
                             )
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            if (!hasConfiguredPin) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = confirmPinCode,
+                                    onValueChange = { value ->
+                                        if (value.all(Char::isDigit) && value.length <= MAX_PIN_LENGTH) {
+                                            confirmPinCode = value
+                                            errorMessage = null
+                                        }
+                                    },
+                                    placeholder = { Text("Confirm PIN", fontSize = 12.sp, color = Color.White.copy(alpha = 0.5f)) },
+                                    singleLine = true,
+                                    enabled = !isLockedOut,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("pin_confirm_input"),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = Color(0xFF00E5FF),
+                                        unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+                                        disabledBorderColor = Color.White.copy(alpha = 0.15f),
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White,
+                                        disabledTextColor = Color.White.copy(alpha = 0.5f)
+                                    ),
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                            }
 
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    val currentTime = System.currentTimeMillis()
+                                    if (currentTime < lockedUntil) {
+                                        errorMessage = "Too many attempts. Try again in 30 seconds."
+                                    } else if (pinCode.length < MIN_PIN_LENGTH) {
+                                        errorMessage = "Use a PIN with at least 6 digits."
+                                    } else if (!hasConfiguredPin && pinCode != confirmPinCode) {
+                                        errorMessage = "PINs do not match. Check both fields and try again."
+                                    } else {
+                                        val prefs = context.getSharedPreferences(PIN_PREFS, Context.MODE_PRIVATE)
+                                        val enteredHash = sha256(pinCode)
+                                        val storedHash = prefs.getString(PIN_HASH_KEY, null)
+                                        if (!hasConfiguredPin) {
+                                            prefs.edit().putString(PIN_HASH_KEY, enteredHash).apply()
+                                            hasConfiguredPin = true
+                                            errorMessage = null
+                                            onUnlocked()
+                                        } else if (enteredHash == storedHash) {
+                                            failedAttempts = 0
+                                            errorMessage = null
+                                            onUnlocked()
+                                        } else {
+                                            val nextAttempts = failedAttempts + 1
+                                            failedAttempts = nextAttempts
+                                            pinCode = ""
+                                            confirmPinCode = ""
+                                            if (nextAttempts >= MAX_PIN_ATTEMPTS) {
+                                                lockedUntil = currentTime + LOCKOUT_DURATION_MS
+                                                failedAttempts = 0
+                                                errorMessage = "Too many attempts. Try again in 30 seconds."
+                                            } else {
+                                                errorMessage = "Incorrect PIN. ${MAX_PIN_ATTEMPTS - nextAttempts} attempts remaining."
+                                            }
+                                        }
+                                    }
+                                },
+                                enabled = !isLockedOut,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("submit_pin_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF00E5FF),
+                                    contentColor = Color.Black,
+                                    disabledContainerColor = Color.White.copy(alpha = 0.12f),
+                                    disabledContentColor = Color.White.copy(alpha = 0.45f)
+                                )
+                            ) {
+                                Text(
+                                    text = if (hasConfiguredPin) "Unlock vault" else "Save PIN & unlock",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Default Master Passcode: 1234",
+                                text = if (isLockedOut) "Vault temporarily locked for your protection." else "PIN is stored locally on this device.",
                                 fontSize = 11.sp,
-                                color = SleekSecurityGreen,
-                                fontWeight = FontWeight.Bold
+                                color = Color.White.copy(alpha = 0.62f),
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -388,7 +519,7 @@ fun AegisLockScreen(
                     border = androidx.compose.foundation.BorderStroke(1.dp, SleekThreatRed.copy(alpha = 0.6f))
                 ) {
                     Text(
-                        text = "⚠️ ${errorMessage}",
+                        text = "Security notice: ${errorMessage}",
                         fontSize = 12.sp,
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold,

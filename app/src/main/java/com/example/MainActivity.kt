@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -192,7 +196,7 @@ fun AegisMainApp(
                 Column {
                     AegisTopAppBar(
                         sessionMemory = sessionMemory,
-                        threatCount = securityEvents.size,
+                        threatCount = securityEvents.count { it.severity == "HIGH" || it.severity == "CRITICAL" },
                         onShieldClick = { viewModel.switchTab(2) },
                         onMemoryClick = { viewModel.switchTab(3) }
                     )
@@ -224,7 +228,7 @@ fun AegisMainApp(
                         NavigationBarItem(
                             selected = activeTab == 0,
                             onClick = { viewModel.switchTab(0) },
-                            icon = { Text("🏠", fontSize = 18.sp) },
+                            icon = { Icon(imageVector = Icons.Default.Home, contentDescription = null, modifier = Modifier.size(20.dp)) },
                             label = { Text("Home", fontSize = 10.sp, fontWeight = if (activeTab == 0) FontWeight.Bold else FontWeight.Normal) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = SleekPrimary,
@@ -239,7 +243,7 @@ fun AegisMainApp(
                         NavigationBarItem(
                             selected = activeTab == 1,
                             onClick = { viewModel.switchTab(1) },
-                            icon = { Text("📅", fontSize = 18.sp) },
+                            icon = { Icon(imageVector = Icons.Default.EventNote, contentDescription = null, modifier = Modifier.size(20.dp)) },
                             label = { Text("Organizer", fontSize = 10.sp, fontWeight = if (activeTab == 1) FontWeight.Bold else FontWeight.Normal) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = SleekPrimary,
@@ -254,7 +258,7 @@ fun AegisMainApp(
                         NavigationBarItem(
                             selected = activeTab == 2,
                             onClick = { viewModel.switchTab(2) },
-                            icon = { Text("🛡️", fontSize = 18.sp) },
+                            icon = { Icon(imageVector = Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(20.dp)) },
                             label = { Text("Vault", fontSize = 10.sp, fontWeight = if (activeTab == 2) FontWeight.Bold else FontWeight.Normal) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = SleekPrimary,
@@ -269,7 +273,7 @@ fun AegisMainApp(
                         NavigationBarItem(
                             selected = activeTab == 3,
                             onClick = { viewModel.switchTab(3) },
-                            icon = { Text("⚙️", fontSize = 18.sp) },
+                            icon = { Icon(imageVector = Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(20.dp)) },
                             label = { Text("Config", fontSize = 10.sp, fontWeight = if (activeTab == 3) FontWeight.Bold else FontWeight.Normal) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = SleekPrimary,
@@ -294,6 +298,7 @@ fun AegisMainApp(
                         sessionMemory = sessionMemory,
                         sessionLogs = sessionLogs,
                         isGenerating = isGenerating,
+                        tasks = tasks,
                         onSendPrompt = { viewModel.processUserPrompt(it) },
                         onExportLogs = handleExportChatHistory
                     )

@@ -39,14 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AegisSessionMemory
-import com.example.ui.theme.AegisCyanPrimary
-import com.example.ui.theme.AegisOutline
-import com.example.ui.theme.AegisShieldGreen
-import com.example.ui.theme.AegisSurfaceDark
-import com.example.ui.theme.AegisSurfaceVariant
-import com.example.ui.theme.AegisTextPrimary
-import com.example.ui.theme.AegisTextSecondary
-import com.example.ui.theme.AegisThreatRed
+import com.example.ui.theme.SleekBorder
+import com.example.ui.theme.SleekPrimary
+import com.example.ui.theme.SleekSecurityGreen
+import com.example.ui.theme.SleekCardBg
+import com.example.ui.theme.SleekTextPrimary
+import com.example.ui.theme.SleekTextSecondary
+import com.example.ui.theme.SleekThreatRed
 
 @Composable
 fun SessionMemoryScreen(
@@ -67,8 +66,8 @@ fun SessionMemoryScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, AegisShieldGreen.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
-                colors = CardDefaults.cardColors(containerColor = AegisSurfaceDark)
+                    .border(1.dp, SleekSecurityGreen.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
+                colors = CardDefaults.cardColors(containerColor = SleekCardBg)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -80,26 +79,26 @@ fun SessionMemoryScreen(
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = AegisShieldGreen
+                                tint = SleekSecurityGreen
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "ENCRYPTED CHAT EXPORT",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AegisTextPrimary
+                                color = SleekTextPrimary
                             )
                         }
 
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = AegisShieldGreen.copy(alpha = 0.15f)
+                            color = SleekSecurityGreen.copy(alpha = 0.15f)
                         ) {
                             Text(
                                 text = "AES-256 ENCRYPTED",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AegisShieldGreen,
+                                color = SleekSecurityGreen,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
@@ -110,7 +109,7 @@ fun SessionMemoryScreen(
                     Text(
                         text = "Exports full chat history to a local encrypted file (.enc) after scrubbing sensitive PII (Emails, Credit Cards, Phones, API Keys, Passwords, SSNs).",
                         fontSize = 12.sp,
-                        color = AegisTextSecondary,
+                        color = SleekTextSecondary,
                         lineHeight = 16.sp
                     )
 
@@ -118,15 +117,15 @@ fun SessionMemoryScreen(
                         Spacer(modifier = Modifier.height(10.dp))
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            color = AegisShieldGreen.copy(alpha = 0.12f),
+                            color = SleekSecurityGreen.copy(alpha = 0.12f),
                             shape = RoundedCornerShape(8.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, AegisShieldGreen.copy(alpha = 0.3f))
+                            border = androidx.compose.foundation.BorderStroke(1.dp, SleekSecurityGreen.copy(alpha = 0.3f))
                         ) {
                             Text(
                                 text = exportStatusText,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = AegisShieldGreen,
+                                color = SleekSecurityGreen,
                                 modifier = Modifier.padding(10.dp)
                             )
                         }
@@ -136,7 +135,7 @@ fun SessionMemoryScreen(
 
                     Button(
                         onClick = { onExportLogs?.invoke() },
-                        colors = ButtonDefaults.buttonColors(containerColor = AegisShieldGreen),
+                        colors = ButtonDefaults.buttonColors(containerColor = SleekSecurityGreen),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("aegis_export_secure_chat_button")
@@ -153,8 +152,8 @@ fun SessionMemoryScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, AegisCyanPrimary.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
-                colors = CardDefaults.cardColors(containerColor = AegisSurfaceDark)
+                    .border(1.dp, SleekPrimary.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
+                colors = CardDefaults.cardColors(containerColor = SleekCardBg)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -166,26 +165,26 @@ fun SessionMemoryScreen(
                             Icon(
                                 imageVector = Icons.Default.Memory,
                                 contentDescription = null,
-                                tint = AegisCyanPrimary
+                                tint = SleekPrimary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "SESSION MEMORY STATE",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AegisTextPrimary
+                                color = SleekTextPrimary
                             )
                         }
 
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = AegisCyanPrimary.copy(alpha = 0.15f)
+                            color = SleekPrimary.copy(alpha = 0.15f)
                         ) {
                             Text(
                                 text = "LIVE STATE",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AegisCyanPrimary,
+                                color = SleekPrimary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
@@ -215,22 +214,22 @@ fun SessionMemoryScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, AegisOutline, RoundedCornerShape(16.dp)),
-                colors = CardDefaults.cardColors(containerColor = AegisSurfaceDark)
+                    .border(1.dp, SleekBorder, RoundedCornerShape(16.dp)),
+                colors = CardDefaults.cardColors(containerColor = SleekCardBg)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = null,
-                            tint = AegisShieldGreen
+                            tint = SleekSecurityGreen
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "AEGIS SYSTEM STRING PARAMETERS",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = AegisTextPrimary
+                            color = SleekTextPrimary
                         )
                     }
 
@@ -254,7 +253,7 @@ fun SessionMemoryScreen(
         item {
             Button(
                 onClick = onClearLogs,
-                colors = ButtonDefaults.buttonColors(containerColor = AegisThreatRed),
+                colors = ButtonDefaults.buttonColors(containerColor = SleekThreatRed),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("aegis_clear_session_logs_button")
@@ -281,15 +280,15 @@ fun MemoryParamRow(key: String, value: String) {
                 text = key,
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,
-                color = AegisCyanPrimary
+                color = SleekPrimary
             )
             Text(
                 text = value,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = AegisTextPrimary
+                color = SleekTextPrimary
             )
         }
-        Divider(color = AegisOutline.copy(alpha = 0.3f), thickness = 0.5.dp)
+        Divider(color = SleekBorder.copy(alpha = 0.3f), thickness = 0.5.dp)
     }
 }
