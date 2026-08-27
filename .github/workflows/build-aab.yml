@@ -52,7 +52,7 @@ jobs:
             echo "Gradle wrapper not found — installing Gradle via SDKMAN"
             curl -s "https://get.sdkman.io" | bash
             source "$HOME/.sdkman/bin/sdkman-init.sh"
-            sdk install gradle 8.4.1
+            sdk install gradle 9.7.1
           else
             echo "Gradle wrapper found, will use ./gradlew"
           fi
